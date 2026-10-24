@@ -24,7 +24,7 @@ Edit the sources and rebuild. Don't edit generated files by hand.
 
 ## Figures
 
-All figures are drawn on white, whatever the MATLAB theme, and written to `figures/` as PDF and PNG.
+All figures are drawn on white, whatever the MATLAB theme, and written to `figures/` as PDF and PNG. Set `setenv('RIDE_FIGURE_STYLE', 'paper')` before running the scripts in `examples/paper` to get versions without the footer, in Palatino, in `figures/paper`.
 
 | Script | Draws |
 | --- | --- |
