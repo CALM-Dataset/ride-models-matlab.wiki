@@ -28,33 +28,28 @@ The exported numbers are rounded, which limits how close the replay can get. The
 
 The CALM recordings hold, for each drive, the car's pose, the road under each wheel and the raw IMU. `examples/validation/run_real_data.m` replays the recorded speed over the scenario road and compares `a_w` of the model with `a_w` of the IMU's vertical axis. The recordings are gated research data; the scripts read them in place from paths you set in `examples/validation/paths.json` (copy `paths.example.json`).
 
-All 159 measured roads have a recording. 54 are flagged low confidence. The other 105 are used below: 91 from the study's training split and 14 from its evaluation split, which the RL policy never saw.
+The roads are split by `split.yaml` of CALM-Scenarios. The names under `eval:` (14 roads) are the held-out roads, which the RL policy never saw. The name under `exclude:` (`augsburg_sb06`, the same bump as the evaluation road `augsburg_sb13`) is left out. All other roads are training roads. Roads flagged low confidence are reported on their own and left out of the main comparison. That leaves 90 training roads and 14 held-out roads. `ride.validation.find_scenarios` reads the split and gives every road `train`, `eval` or `excluded`.
 
-The error of a road is e = (`a_w` simulated - `a_w` measured) / `a_w` measured.
+The error of a road is e = (`a_w` simulated - `a_w` measured) / `a_w` measured. `run_real_data.m` compares these variants:
 
-| Variant | Median abs(e) | Median e | Within 30 % | Spearman |
-| --- | --- | --- | --- | --- |
-| Half-car, calibrated | 15.8 % | +3.1 % | 80 % | 0.53 |
-| Half-car, nominal suspension | 30.5 % | +15.1 % | 50 % | 0.46 |
-| Quarter-car | 53.9 % | +52.7 % | 37 % | 0.45 |
+| Variant | What it is |
+| --- | --- |
+| Half-car, calibrated | the default half-car, scenario road shifted by `meta.trim.offset_m` |
+| Half-car, nominal suspension | the same without the calibration |
+| Quarter-car | the quarter-car on the same road |
 
-| Roads | Number | Median abs(e) | Within 30 % |
-| --- | --- | --- | --- |
-| Training | 91 | 17.1 % | 79 % |
-| Evaluation | 14 | 12.1 % | 86 % |
-| Germany | 64 | 17.7 % | 75 % |
-| Italy | 41 | 11.7 % | 88 % |
-| Low confidence | 54 | 23.5 % | 61 % |
+It reports the median of abs(e), the median of e, the share of roads within 30 % and the Spearman rank correlation, for all usable roads and for the training, held-out, Germany, Italy and low-confidence groups. Run it to get the numbers for the version of the data you have.
 
-The scenario roads are trimmed around the bump, and `meta.trim.offset_m` says by how much. The road has to be shifted by that offset to line up with the recorded drive. Without it, on the 37 trimmed roads the bump arrives 0.22 s off at the median instead of 0.04 s.
+The scenario roads are trimmed around the bump, and `meta.trim.offset_m` says by how much. The road has to be shifted by that offset to line up with the recorded drive, so the script applies it. The variant `study` replays the road without the shift, as the original CALM replay did.
 
-What this says:
+`check_calibration.m` runs a grid of spring and damper factors on the same training and held-out roads. It shows how much the error changes with neighbouring settings. The parameters are left as they are.
 
-- The calibrated half-car gets the level of comfort right, with no real bias, and does as well on the evaluation roads as on the training roads. One road can still be off by up to about 100 %.
-- It ranks roads only moderately (Spearman 0.53). Comparing speed profiles on the same road is safer than comparing roads.
-- The calibration matters: the nominal suspension and the quarter-car overestimate `a_w`.
-- In frequency the model has too much body motion near 1.2 Hz and too little above 2 Hz. The two partly cancel in `a_w`. Use it for weighted comfort, not for spectra or peaks above the body mode.
-- A grid of spring and damper factors (`check_calibration.m`) finds a setting 2 to 4 points better on both splits, about as much as neighbouring settings differ. The parameters were left as they are.
+How to read the comparison:
+
+- Compare the held-out roads with the training roads. A model that fits only the training roads would do worse on the held-out ones.
+- The median of e shows bias. The median of abs(e) shows the typical error of one road.
+- The rank correlation shows how well the model orders roads by comfort. Comparing speed profiles on the same road is safer than comparing roads.
+- The model is a planar model with a body mode and a wheel mode. Use it for weighted comfort, not for spectra or peaks above the body mode.
 
 ## Invariants
 
