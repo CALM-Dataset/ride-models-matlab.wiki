@@ -6,5 +6,5 @@
 - [[Adding a model]]
 - [[Simulink]]
 - [[Model equations]]
-- [[Validation]]
+- [[Model accuracy]]
 - [[Development]]

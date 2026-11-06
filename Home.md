@@ -8,5 +8,5 @@ Documentation for Ride Models, a MATLAB and Simulink package of quarter-car and 
 - [[Adding a model]]: model structure, template and validation check
 - [[Simulink]]: block library and demo models
 - [[Model equations]]: equations of motion, comfort measures and parameter sources
-- [[Validation]]: verification, comparison with measurements and limitations
+- [[Model accuracy]]: agreement with the Python code and the CALM study, accuracy against a real car, limitations
 - [[Development]]: tests, continuous integration, figures, packaging and releases
