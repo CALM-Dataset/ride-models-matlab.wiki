@@ -47,8 +47,8 @@ r = ride.run(ride.config('model', 'quartercar', 'scenario', 'synthetic:s_l', 'dr
 | Setting | Values |
 | --- | --- |
 | `model` | `halfcar`, `quartercar`, see `ride.models.list()` |
-| `scenario` | `synthetic:<code>`, `real:<folder>/<name>`, `file:<path>`, `registered:<name>` |
-| `drive.profile` | a profile name from the config: `constant`, `dip`, `reactive`, `mpc`, `human` |
+| `scenario` | `synthetic:<code>`, `real:<name>`, `file:<path>`, `registered:<name>` |
+| `drive.profile` | a profile name from the config: `constant`, `dip`, `reactive`, `mpc`, `ppo` |
 | `drive.duration_s` | `"auto"` (until 5 m past the road) or seconds |
 | `metrics` | names from `ride.metrics.list()` |
 
@@ -60,9 +60,11 @@ r = ride.run(ride.config('model', 'quartercar', 'scenario', 'synthetic:s_l', 'dr
 
 ```matlab
 setenv('HF_TOKEN', 'hf_...')
-ride.scenarios.real.sync('germany/eval')
-r = ride.run(ride.config('scenario', 'real:germany/eval/stuttgart_sb01'));
+ride.scenarios.real.sync('all')
+r = ride.run(ride.config('scenario', 'real:stuttgart_sb01', 'drive.profile', 'mpc'));
 ```
+
+The `mpc` and `ppo` speed profiles of a measured road come from the gated datasets [`CALM-Dataset/CALM-Germany`](https://huggingface.co/datasets/CALM-Dataset/CALM-Germany) and [`CALM-Dataset/CALM-Italy`](https://huggingface.co/datasets/CALM-Dataset/CALM-Italy), with the same token.
 
 Nothing else needs the network.
 

@@ -28,12 +28,12 @@ Height profiles every 5 cm from drives in Germany and Italy, in the gated Huggin
 
 ```matlab
 setenv('HF_TOKEN', 'hf_...')
-ride.scenarios.real.sync('germany/eval')     % or germany/train, italy/train, italy/eval, 'all'
-ride.scenarios.real.list()
-sc = ride.scenarios.get('real:germany/eval/stuttgart_sb01');
+ride.scenarios.real.sync('all')              % or 'germany', 'italy', or one road such as 'stuttgart_sb01'
+ride.scenarios.real.list('eval')             % or 'train', 'exclude', 'germany', or no argument for all
+sc = ride.scenarios.get('real:stuttgart_sb01');
 ```
 
-`train` and `eval` are split by location. Files are cached in `data/cache`, or where `RIDE_CACHE` points. The published files are trimmed to 0.5 m of level road around the labelled bump, and `sc.meta.trim` records how much was cut. `sc.meta.low_confidence` marks roads where the height sensors could not confirm the bump.
+The roads of each country are in its `crossings` folder, so `real:germany/crossings/stuttgart_sb01` is the same road. A road that is not in the cache is downloaded on first use. `split.yaml` of the dataset lists the evaluation roads under `eval:` and the roads left out of training under `exclude:`; `augsburg_sb06` is excluded because it is the same bump as the evaluation road `augsburg_sb13`. All other roads are training roads. `ride.scenarios.real.eval_names()` returns both lists. Files are cached in `data/cache`, or where `RIDE_CACHE` points. The published files are trimmed to 0.5 m of level road around the labelled bump, and `sc.meta.trim` records how much was cut. `sc.meta.low_confidence` marks roads where the height sensors could not confirm the bump.
 
 ## Your own roads
 

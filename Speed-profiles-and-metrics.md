@@ -9,14 +9,17 @@ A profile is a struct with a `type` and its parameters. `ride.profiles.speeds(pr
 | `dip_at_bump` | `speed_mps`, `depth_mps`, `lead_m`, `width_s`; the car is slowest `lead_m` before the first feature, measured along the road, and `width_s` sets the width at the base speed |
 | `ramp` | `from_mps`, `to_mps`, `start_s`, `duration_s` |
 | `reactive` | `speed_mps`, `v_min_mps`, `preview_m`, `steep_full_slow`, `hole_severity`, `brake_margin`, `a_brake`, `a_accel` |
-| `mpc`, `human` | recorded speeds of the MPC planner or the human driver on a measured road |
-| `recorded` | `source`, any source in a profile file |
+| `mpc`, `ppo` | speeds of the MPC planner or the PPO policy on a measured road, or `file` |
+| `human` | `file`, a profile file with recorded human speeds |
+| `recorded` | `source`, `file`, any source in a profile file |
 | `table` | `t_s`, `v_mps`, interpolated |
 | `handle` | `fn`, a function of time (from code only) |
 
 The reactive driver brakes early enough to cross each bump at a speed set by its steepness, then speeds up again. It is deterministic and works on any road.
 
-`mpc`, `human` and `recorded` read a profile file, given in the `file` field. The file has the speed at every `dt_s`:
+On a measured road, `mpc` and `ppo` read `comfort_profiles/mpc.json` and `ppo.json` of the road from the gated datasets CALM-Germany and CALM-Italy, with the token in `HF_TOKEN`. `ride.profiles.library.sync('stuttgart_sb01')` or `sync('all')` downloads them ahead. Only roads whose bump is not marked low confidence have them. The datasets have no recorded human speeds.
+
+On any other road, and for `human` and `recorded`, give a profile file in the `file` field. The file has the speed at every `dt_s`:
 
 ```json
 {"name": "stuttgart_sb01", "dt_s": 0.02,
