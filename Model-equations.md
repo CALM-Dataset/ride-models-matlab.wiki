@@ -212,7 +212,4 @@ The half-car uses a calibrated suspension. The nominal values are kept under `no
 > [!WARNING]
 > Where features of a list from a file or from code overlap, the height is the sum but the rate is that of the first listed feature. Overlap is not checked.
 
-> [!WARNING]
-> The integration assumes $N h = \Delta t$ and does not check it.
-
 See also: [Simulink](Simulink), [Model accuracy](Model-accuracy), [Adding a model](Adding-a-model)
