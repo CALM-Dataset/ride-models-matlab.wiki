@@ -1,4 +1,26 @@
+# Model accuracy
+
 How accurate is the model? Three checks, from narrow to broad: the code against an independent implementation, the code against the CALM study it was built for, and the model against a real car.
+
+```mermaid
+flowchart LR
+    PY["Python implementation<br/>data/models/&lt;model&gt;/reference"] -- "check 1" --> MA["MATLAB code<br/>Simulink blocks"]
+    CA["CALM study export<br/>1012 drives"] -- "check 2<br/>replay_calm_profiles.m" --> MA
+    IMU["CALM recordings<br/>raw IMU, 104 roads"] -- "check 3<br/>run_real_data.m" --> MA
+```
+
+## This implements
+
+- `tests/models/test_*_reference.m`: replay of the reference drives (check 1).
+- `examples/paper/replay_calm_profiles.m`: replay of the CALM exports (check 2).
+- `examples/validation/run_real_data.m`, `check_calibration.m`, `ride.validation.*`: comparison with recorded drives (check 3).
+- Invariant tests in `tests/core`.
+
+## Inputs and outputs
+
+Inputs: reference runs in `data/models/<model>/reference`, the CALM export, the gated recordings of CALM-Germany and CALM-Italy.
+
+Outputs: the tables below.
 
 ## Agreement with an independent implementation
 
@@ -81,3 +103,5 @@ The other tests check things any correct implementation must do: a car on a flat
 - `a_w` covers the whole trip, lead-in included. Compare runs on the same road.
 - The speed is prescribed. There is no tyre slip or driveline; acceleration only enters through the half-car's load transfer.
 - Tested on R2025b with Simulink and the Signal Processing Toolbox. Without the toolbox `a_w` differs slightly.
+
+See also: [Model equations](Model-equations), [Simulink](Simulink), [Scenarios](Scenarios), [Development](Development)

@@ -1,10 +1,15 @@
-**[[Home]]**
+**[Ride models](Home)**
 
-- [[Getting started]]
-- [[Scenarios]]
-- [[Speed profiles and metrics]]
-- [[Adding a model]]
-- [[Simulink]]
-- [[Model equations]]
-- [[Model accuracy]]
-- [[Development]]
+**Getting started**
+- [Getting started](Getting-started)
+  - [Scenarios](Scenarios)
+  - [Speed profiles and metrics](Speed-profiles-and-metrics)
+
+**Models**
+- [Model equations](Model-equations)
+- [Simulink](Simulink)
+- [Adding a model](Adding-a-model)
+
+**Quality**
+- [Model accuracy](Model-accuracy)
+- [Development](Development)

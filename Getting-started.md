@@ -1,27 +1,40 @@
-You need MATLAB R2025b. Simulink is only needed for the blocks.
+# Getting started
 
-## Install
+Install the package, run one drive and read the result.
 
-Install `ride-models-<version>.mltbx` from the [releases](https://github.com/CALM-Dataset/ride-models-matlab/releases) (double-click it in MATLAB), or clone the repository and run `setup` once per session:
-
-```matlab
-cd ride-models-matlab
-setup
+```mermaid
+flowchart LR
+    C["ride.config<br/>config/default.json"] --> R["ride.run"]
+    R --> L["ride.load<br/>data/models/&lt;model&gt;/params.json"]
+    R --> G["ride.scenarios.get"]
+    R --> P["ride.profiles.speeds"]
+    L --> S["ride.simulate"]
+    G --> S
+    P --> S
+    S -- "r.out" --> E["ride.metrics.evaluate"]
+    E -- "r.metrics" --> O["r"]
 ```
 
-## First run
+## This implements
 
-```matlab
-r = ride.run();                            % settings from config/default.json
-disp(r.metrics)                            % a_w, vdv, peak_acc, travel_time, mean_speed
-ride.render.animate(r.P, r.road, r.out)
-```
+- `ride.run`: loads the model, builds the road and the speeds, simulates, evaluates the metrics.
+- `ride.config`: reads `config/default.json` and overrides single settings by name and value.
+- `setup`: puts `src` and `simulink` on the path for one session.
+- Live scripts with plots in `examples/live/getting_started.mlx`.
 
-This simulates the half-car over a medium bump with a speed reduction before it. No network access is needed. The same walk-through with plots is in `examples/live/getting_started.mlx`.
+## Inputs and outputs
 
-`r` holds the model and its parameters (`r.model`, `r.P`), the road (`r.scenario`, `r.road`), the speed at every step (`r.speeds`), the simulated signals (`r.out`) and the scores (`r.metrics`).
+`ride.run(cfg)` takes:
+- a config struct from `ride.config`, default `config/default.json`.
 
-`r.out` has one value per 20 ms step:
+and returns the struct `r` with:
+- `r.model`, `r.P`: model name and parameters.
+- `r.scenario`, `r.road`: the road.
+- `r.speeds`: the speed at every step.
+- `r.out`: the simulated signals, one value per 20 ms step.
+- `r.metrics`: the metrics.
+
+<details><summary>Fields of r.out</summary>
 
 | Field | Meaning | Unit |
 | --- | --- | --- |
@@ -30,53 +43,56 @@ This simulates the half-car over a medium bump with a speed reduction before it.
 | `z_W` or `z_Wf`, `z_Wr` | wheel heave (quarter-car, half-car) | m |
 | `phi`, `phi_ddot` | pitch angle and acceleration (half-car) | rad, rad/s^2 |
 
-## Comfort
+SI units everywhere. A bump is a raised cosine with a start, a height and a length; a negative height is a hole. The road starts at `s = 0` at the front axle.
+</details>
 
-ISO 2631-1 weights vertical acceleration with the Wk filter, which emphasises the range from about 4 to 8 Hz where humans are most sensitive. `a_w` is the RMS of the weighted body acceleration over the trip in m/s^2; higher values mean less comfort. `vdv`, the vibration dose value, gives more weight to single shocks.
+## Parameters
 
-Lower speed does not always reduce `a_w`. For the shallow and minor potholes, `a_w` peaks at an intermediate speed, and on the medium bump the braking driver has a higher `a_w` than a constant speed.
+Settings in `config/default.json`: `name`: meaning [values].
 
-## The config
+- `model`: vehicle model [`halfcar`, `quartercar`, others from `ride.models.list()`, default `halfcar`]
+- `scenario`: road [`synthetic:<code>`, `real:<name>`, `file:<path>`, `registered:<name>`, default `synthetic:m`]
+- `drive.profile`: key of `profiles` [`constant`, `dip`, `reactive`, `mpc`, `ppo`, default `dip`]
+- `drive.duration_s`: drive length [`"auto"` (until 5 m past the road) or seconds, default `"auto"`]
+- `metrics`: names from `ride.metrics.list()` [default `a_w`, `vdv`, `peak_acc`, `travel_time`, `mean_speed`]
 
-`config/default.json` sets the model, the road, the speed profile and the metrics. Override any of them:
+Model parameters are in `data/models/<model>/params.json`.
+
+## Basic use
+
+Install `ride-models-<version>.mltbx` from the [releases](https://github.com/CALM-Dataset/ride-models-matlab/releases) (double-click it in MATLAB), or clone the repository and run `setup` once per session:
+
+```matlab
+cd ride-models-matlab
+setup
+r = ride.run();
+disp(r.metrics)
+ride.render.animate(r.P, r.road, r.out)
+```
+
+This simulates the half-car over a medium bump with a speed reduction before it. It needs no network access.
+
+Override settings by name and value:
 
 ```matlab
 r = ride.run(ride.config('model', 'quartercar', 'scenario', 'synthetic:s_l', 'drive.profile', 'constant'));
 ```
 
-| Setting | Values |
-| --- | --- |
-| `model` | `halfcar`, `quartercar`, see `ride.models.list()` |
-| `scenario` | `synthetic:<code>`, `real:<name>`, `file:<path>`, `registered:<name>` |
-| `drive.profile` | a profile name from the config: `constant`, `dip`, `reactive`, `mpc`, `ppo` |
-| `drive.duration_s` | `"auto"` (until 5 m past the road) or seconds |
-| `metrics` | names from `ride.metrics.list()` |
+- `'model'`: `halfcar` or `quartercar`.
+- `'scenario'`: the road, see [Scenarios](Scenarios).
+- `'drive.profile'`: a key of `profiles`, see [Speed profiles and metrics](Speed-profiles-and-metrics).
 
-`examples/show_frame.m` saves one frame as an image, and `ride.render.animate(..., 'video', 'drive.mp4')` writes a video.
+`examples/show_frame.m` saves one frame as an image. `ride.render.animate(..., 'video', 'drive.mp4')` writes a video.
 
-## Measured roads
+## Notes
 
-159 measured roads are in the gated Hugging Face dataset [`CALM-Dataset/CALM-Scenarios`](https://huggingface.co/datasets/CALM-Dataset/CALM-Scenarios). Request access there, then set a token and sync:
+> [!NOTE]
+> You need MATLAB R2025b. Simulink is only needed for the blocks. The Signal Processing Toolbox is optional; without it `a_w` differs slightly.
 
-```matlab
-setenv('HF_TOKEN', 'hf_...')
-ride.scenarios.real.sync('all')
-r = ride.run(ride.config('scenario', 'real:stuttgart_sb01', 'drive.profile', 'mpc'));
-```
+> [!NOTE]
+> Measured roads and the `mpc` and `ppo` profiles need an approved Hugging Face token. Everything else runs offline.
 
-The `mpc` and `ppo` speed profiles of a measured road come from the gated datasets [`CALM-Dataset/CALM-Germany`](https://huggingface.co/datasets/CALM-Dataset/CALM-Germany) and [`CALM-Dataset/CALM-Italy`](https://huggingface.co/datasets/CALM-Dataset/CALM-Italy), with the same token.
+> [!WARNING]
+> A lower speed does not always give a lower `a_w`. Compare drives on the same road, and see [Model accuracy](Model-accuracy) for what the model can and cannot say.
 
-Nothing else needs the network.
-
-## Symbols
-
-| Symbol | Meaning |
-| --- | --- |
-| `z_B`, `phi` | body heave, pitch angle |
-| `z_W`, `z_Wf`, `z_Wr` | wheel heave |
-| `v`, `s` | speed, distance along the road |
-| `k_S`, `D` | spring stiffness, damper coefficient |
-| `k_T`, `c_T` | tyre stiffness and damping |
-| `DT` | output step, 0.02 s |
-
-SI units everywhere. A bump is a raised cosine with a start, a height and a length; a negative height is a hole. The road starts at `s = 0` at the front axle. Parameters are in `data/models/<model>/params.json`.
+See also: [Scenarios](Scenarios), [Speed profiles and metrics](Speed-profiles-and-metrics), [Model equations](Model-equations)

@@ -1,16 +1,23 @@
+# Adding a model
+
 A model is a folder `+ride/+models/+<name>` anywhere on the path. It is found by name: `ride.models.list()` shows it, and `ride.run`, the charts and the animation accept it.
 
-## Start from the template
-
-`templates/model/+mymodel` is a working quarter-car with a linear spring and damper.
-
-```matlab
-copyfile('templates/model/+mymodel', 'src/+ride/+models/+linear_qc')
-ride.models.validate('linear_qc', 'draw', true)
-r = ride.run(ride.config('model', 'linear_qc', 'drive.profile', 'constant'));
+```mermaid
+flowchart LR
+    T["templates/model/+mymodel"] -- "copyfile" --> N["+ride/+models/+linear_qc"]
+    N --> I["info.m"]
+    I --> P["+params/load.m"]
+    I --> S["+sim/simulate.m"]
+    I --> W["+view/frame, panels, hud"]
+    N --> VA["ride.models.validate"]
+    N --> RUN["ride.run, ride.render.animate"]
 ```
 
-The copy runs as it is. Then change the parameters in `+params/load.m`, the equations in `+sim/simulate.m` and the drawing in `+view`.
+## This implements
+
+- `templates/model/+mymodel`: a working quarter-car with a linear spring and damper.
+- `ride.models.validate(name)`: checks parameters, simulation, panels and header.
+- `ride.models.register` and `unregister`: add a model without a folder.
 
 ```
 +mymodel
@@ -22,20 +29,41 @@ The copy runs as it is. Then change the parameters in `+params/load.m`, the equa
   +view/hud.m            [labels, values] = hud(out, k)   header strip
 ```
 
-## What simulate must return
+## Inputs and outputs
 
-A struct of column vectors, one value per speed step, with at least `t`, `s`, `v` and `z_B_ddot`. Step `k` lasts `P.DT` at `speeds(k)`; report the value at the end of the step. Read the road with `ride.core.terrain.height(road, s)` and `ride.core.terrain.height_dot(road, s, v)`. If the car has a wheelbase, set `P.L`, so the trip ends when the rear axle leaves the road.
+`simulate(P, road, speeds)` takes:
+- `P`, the parameters with `P.DT`.
+- `road`, a terrain struct. Read it with `ride.core.terrain.height(road, s)` and `ride.core.terrain.height_dot(road, s, v)`.
+- `speeds`, one speed per step. Step `k` lasts `P.DT` at `speeds(k)`.
+
+and returns:
+- a struct of column vectors, one value per step, with at least `t`, `s`, `v` and `z_B_ddot`. Report the value at the end of the step.
 
 A chart panel has `data` (a cell array of vectors), `color`, `style`, `name` and `label`. Names and labels are LaTeX.
 
+## Basic use
+
 ```matlab
-ride.models.validate('mymodel')                  % parameters, simulation, panels, header
-ride.models.validate('mymodel', 'draw', true)    % also draws a frame
+copyfile('templates/model/+mymodel', 'src/+ride/+models/+linear_qc')
+ride.models.validate('linear_qc', 'draw', true)
+r = ride.run(ride.config('model', 'linear_qc', 'drive.profile', 'constant'));
 ```
 
-## Without a folder
+- `copyfile`: the copy runs as it is. Then change the parameters in `+params/load.m`, the equations in `+sim/simulate.m` and the drawing in `+view`.
+- `'draw', true`: also draws a frame.
+
+Without a folder:
 
 ```matlab
-ride.models.register('mymodel', @my_model_info);   % returns the same struct as info.m
+ride.models.register('mymodel', @my_model_info);
 ride.models.unregister('mymodel');
 ```
+
+`@my_model_info` returns the same struct as `info.m`.
+
+## Notes
+
+> [!NOTE]
+> If the car has a wheelbase, set `P.L`, so the trip ends when the rear axle leaves the road.
+
+See also: [Model equations](Model-equations), [Simulink](Simulink), [Development](Development)

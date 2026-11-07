@@ -1,16 +1,27 @@
-## Tests
+# Development
 
-```matlab
-setup
-run('tests/run_tests.m')         % models, plug-ins, terrain, comfort; a few seconds
-results = runtests('tests')      % the same plus the Simulink checks
+Tests, CI, generated files, figures, packaging and releases.
+
+```mermaid
+flowchart LR
+    SRC["src, data, examples"] --> T["tests/run_tests.m<br/>runtests('tests')"]
+    T --> CI[".github/workflows/tests.yml<br/>R2025b"]
+    SRC --> PK["toolbox/package_toolbox.m"]
+    VER["VERSION, CITATION.cff"] --> PK
+    PK --> M["dist/ride-models-&lt;version&gt;.mltbx"]
+    M --> REL["GitHub release, Zenodo"]
 ```
 
-The tests compare with the reference runs in `data/models/*/reference` or check invariants. Don't change the reference runs or `params.json` to make a test pass.
+## This implements
 
-CI (`.github/workflows/tests.yml`) runs `runtests('tests')` on R2025b with Simulink and the Signal Processing Toolbox on every push. In a private fork it needs a MathWorks batch licence token in the secret `MLM_LICENSE_TOKEN` and the variable `RUN_MATLAB_TESTS` set to `true`.
+- Tests in `tests/`: models against the reference runs, plug-ins, terrain, comfort, version.
+- CI in `.github/workflows/tests.yml`.
+- Generated Simulink files, live scripts and figures, each with a build script.
+- `toolbox/package_toolbox.m`: the `.mltbx` package.
 
-## Generated files
+## Inputs and outputs
+
+<details><summary>Generated files and their build scripts</summary>
 
 | File | Built by |
 | --- | --- |
@@ -19,12 +30,9 @@ CI (`.github/workflows/tests.yml`) runs `runtests('tests')` on R2025b with Simul
 | `examples/live/*.mlx` | `examples/live/build_live_scripts.m`, from `examples/live/source` |
 | `dist/*.mltbx` | `toolbox/package_toolbox.m` |
 | `figures/*` | the figure scripts below |
+</details>
 
-Edit the sources and rebuild. Don't edit generated files by hand.
-
-## Figures
-
-All figures are drawn on white, whatever the MATLAB theme, and written to `figures/` as PDF and PNG. Set `setenv('RIDE_FIGURE_STYLE', 'paper')` before running the scripts in `examples/paper` to get versions without the footer, in Palatino, in `figures/paper`.
+<details><summary>Figure scripts</summary>
 
 | Script | Draws |
 | --- | --- |
@@ -37,18 +45,36 @@ All figures are drawn on white, whatever the MATLAB theme, and written to `figur
 | `examples/show_frame.m` | one frame of the animation |
 | `examples/paper/replay_calm_profiles.m` | the CALM replay (needs the CALM export) |
 | `examples/validation/*.m` | the comparison with the recorded car (needs the recordings) |
+</details>
 
-## Packaging
+## Parameters
+
+- `RIDE_FIGURE_STYLE`: environment variable. `paper` gives figures without the footer, in Palatino, in `figures/paper` [default unset: white figures in `figures/`].
+- `RIDE_CACHE`: folder for downloads [default `data/cache`].
+- `VERSION`: the package version, read by `package_toolbox`.
+
+## Basic use
+
+```matlab
+setup
+run('tests/run_tests.m')
+results = runtests('tests')
+```
+
+- `run_tests.m`: models, plug-ins, terrain, comfort; a few seconds.
+- `runtests('tests')`: the same plus the Simulink checks.
+
+Package:
 
 ```matlab
 setup
 addpath toolbox
-package_toolbox            % writes dist/ride-models-<version>.mltbx
+package_toolbox
 ```
 
-The version comes from `VERSION`. The script rebuilds the Simulink library and packs the code, data, examples and tests. The installed toolbox puts `src` and `simulink` on the path, so `setup` is not needed. Downloads go to `data/cache` inside it unless `RIDE_CACHE` points elsewhere.
+This writes `dist/ride-models-<version>.mltbx`. It rebuilds the Simulink library and packs the code, data, examples and tests. The installed toolbox puts `src` and `simulink` on the path, so `setup` is not needed.
 
-## Releasing
+Release:
 
 1. Set the version in `VERSION` and in `CITATION.cff` (`test_version` checks they match).
 2. Rebuild the generated files and run `restoredefaultpath; setup; runtests('tests')`.
@@ -57,6 +83,15 @@ The version comes from `VERSION`. The script rebuilds the Simulink library and p
 5. Check `CITATION.cff` with `cffconvert --validate`.
 6. Push, then draft a GitHub release with tag `v<version>` and attach the `.mltbx`. Zenodo archives it and gives a DOI; add the DOI to `CITATION.cff` and the README afterwards.
 
-## Code style
+## Notes
 
-`+` package folders, `snake_case`, small functions. Public functions have help text and nothing else is commented, so names have to say what the code does. Errors use `ride:` identifiers and say what to do.
+> [!WARNING]
+> Do not change the reference runs or `params.json` to make a test pass. Do not edit generated files by hand: edit the sources and rebuild.
+
+> [!NOTE]
+> CI runs `runtests('tests')` on R2025b with Simulink and the Signal Processing Toolbox on every push. In a private fork it needs a MathWorks batch licence token in the secret `MLM_LICENSE_TOKEN` and the variable `RUN_MATLAB_TESTS` set to `true`.
+
+> [!NOTE]
+> Code style: `+` package folders, `snake_case`, small functions. Public functions have help text and nothing else is commented. Errors use `ride:` identifiers and say what to do.
+
+See also: [Getting started](Getting-started), [Adding a model](Adding-a-model), [Model accuracy](Model-accuracy)

@@ -1,5 +1,32 @@
-What the code computes, with the symbols of the code and of `data/models/*/params.json`. The quarter-car is in `src/+ride/+models/+quartercar`, the half-car in `src/+ride/+models/+halfcar`, the shared parts in `src/+ride/+core`. SI units throughout: m, s, kg, N, rad.
+# Model equations
 
+The equations the code solves, with the symbols of the code and of `data/models/*/params.json`.
+
+<p align="center">
+  <img src="images/equations-quarter-vs-half.png" alt="Body acceleration of the quarter-car and the half-car" width="720"><br>
+  <em>Body acceleration of both models over a medium bump at 10, 20 and 30 km/h (<code>examples/paper/fig1_quarter_vs_half.m</code>).</em>
+</p>
+
+```mermaid
+flowchart LR
+    RD["Road<br/>+ride/+core/+terrain"] -- "zeta, zeta_dot" --> M["ode_rhs<br/>+quartercar, +halfcar"]
+    SU["Spring, damper<br/>+ride/+core/+suspension"] --> M
+    SP["speeds v_k, a_k"] --> M
+    M -- "rk4_step, 20 x 1 ms" --> O["out, 20 ms steps"]
+    O --> CO["Wk filter, a_w, VDV<br/>+ride/+core/+comfort"]
+```
+
+## This implements
+
+- `src/+ride/+models/+quartercar`: six states, one axle.
+- `src/+ride/+models/+halfcar`: eleven states, pitch and longitudinal load transfer.
+- `src/+ride/+core/+terrain`, `+suspension`, `+comfort`: road, spring and damper laws, Wk weighting.
+
+## Inputs and outputs
+
+Inputs: a road, one speed per 20 ms step, the parameters of `params.json`.
+
+Outputs: body, wheel and pitch signals at the end of each step, then `a_w` and `vdv`. SI units throughout: m, s, kg, N, rad.
 ## Road input
 
 A road is either a list of raised-cosine features or a measured profile (`ride.core.terrain`).
@@ -154,15 +181,13 @@ computed as the mean over samples and the sum over samples times $\Delta t$.
 
 **End of the trip.** All built-in metrics stop at the first step $k$ with $s_k$ at or beyond the end of the road plus the wheelbase (`ride.metrics.trip_end`; the wheelbase is 0 for the quarter-car). The end of the road is the end of the last feature for a feature list and the end of the profile plus 3 m for a measured profile. If the drive never gets there, all steps are used. `travel_time` is the time of that step and `mean_speed` the distance over that time.
 
-## Parameters and their provenance
+## Parameters
 
-The numbers in `params.json` come from the thesis this package was written for, which takes them from these sources:
+Values in `data/models/<model>/params.json`. They come from the thesis this package was written for, which takes them from these sources:
 
 - Quarter-car masses $m_B$, $m_W$, spring stiffness $k_S$, tyre stiffness $k_T$ and tyre damping $c_T$: the equivalent quarter-car parameterisation of F. Klinger, *Kombinierte Betrachtung passiver und (semi-)aktiver Radaufhängungen mittels äquivalenter Fahrwerksparameter*, PhD thesis, Technische Universität Wien, 2018.
 - Progressive spring (bump stop) parameters $\Delta_\text{cmp}$, $\Delta_\text{rbd}$, $f_{1/2,\text{cmp/rbd}}$ and $F_\text{max}$: M. Mitschke and H. Wallentowitz, *Dynamik der Kraftfahrzeuge*, 5th ed., Springer Vieweg, 2014, doi:10.1007/978-3-658-05068-9.
 - Damper characteristic and its parameters $D$, $A$, the degression factors 0.25 and 0.40, $v_d$, $v_z$: F. Klinger, J. Edelmann, M. Plöchl, S. Jeindl and B. Angrosch, "Virtual Chassis Tuning with Emphasis on the Damper Characteristics", *6th International Munich Chassis Symposium 2015*, Springer Fachmedien, pp. 325 to 346, doi:10.1007/978-3-658-09711-0_22.
-
-The half-car body parameters ($m_B$, $I_B$, $l_f$, $l_r$, $h_T$, $h_B$) and its suspension calibration come from the CALM project; they have no published source yet.
 
 | | Quarter-car | Half-car front | Half-car rear |
 | --- | --- | --- | --- |
@@ -178,3 +203,16 @@ The half-car body parameters ($m_B$, $I_B$, $l_f$, $l_r$, $h_T$, $h_B$) and its 
 The spring and damper shape parameters are the same everywhere: $\Delta_\text{cmp} = 0.02$ m, $\Delta_\text{rbd} = 0.08$ m, $f_{1,\text{cmp}} = 1/3$, $f_{2,\text{cmp}} = 4$, $f_{1,\text{rbd}} = 1$, $f_{2,\text{rbd}} = 8$, $F_\text{max} = 10^5$ N, $A = 0.5$, $v_d = v_z = 0.2$ m/s. $\Delta_\text{stat}$ equals the static deflection $m g / k_S$ ($g = 9.81$ m/s^2) under the body mass the axle carries: $m_B$ for the quarter-car, and the share $m_B l_r / L$ (front) or $m_B l_f / L$ (rear) with the nominal stiffness for the half-car.
 
 The half-car uses a calibrated suspension. The nominal values are kept under `nominal` in its `params.json`; the calibrated springs are 1.06 times and the calibrated dampers 0.16 times the nominal values.
+
+## Notes
+
+> [!NOTE]
+> The half-car body parameters ($m_B$, $I_B$, $l_f$, $l_r$, $h_T$, $h_B$) and its suspension calibration come from the CALM project and have no published source yet.
+
+> [!WARNING]
+> Where features of a list from a file or from code overlap, the height is the sum but the rate is that of the first listed feature. Overlap is not checked.
+
+> [!WARNING]
+> The integration assumes $N h = \Delta t$ and does not check it.
+
+See also: [Simulink](Simulink), [Model accuracy](Model-accuracy), [Adding a model](Adding-a-model)
