@@ -204,12 +204,4 @@ The spring and damper shape parameters are the same everywhere: $\Delta_\text{cm
 
 The half-car uses a calibrated suspension. The nominal values are kept under `nominal` in its `params.json`; the calibrated springs are 1.06 times and the calibrated dampers 0.16 times the nominal values.
 
-## Notes
-
-> [!NOTE]
-> The half-car body parameters ($m_B$, $I_B$, $l_f$, $l_r$, $h_T$, $h_B$) and its suspension calibration come from the CALM project and have no published source yet.
-
-> [!WARNING]
-> Where features of a list from a file or from code overlap, the height is the sum but the rate is that of the first listed feature. Overlap is not checked.
-
 See also: [Simulink](Simulink), [Model accuracy](Model-accuracy), [Adding a model](Adding-a-model)

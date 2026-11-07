@@ -60,7 +60,4 @@ Rebuild after changing `params.json`: edit `build_ride_lib.m`, not the `.slx`, t
 > [!NOTE]
 > The two test scripts replay the reference runs through the blocks. The size of the match is on [Model accuracy](Model-accuracy).
 
-> [!WARNING]
-> At the boundary between two 20 ms steps Simulink reports outputs with the input of the step that starts, while `ride.simulate` reports the step that ends. That makes no difference for body heave acceleration. For pitch and wheel acceleration the tests shift the reference to the Simulink convention before comparing.
-
 See also: [Model equations](Model-equations), [Model accuracy](Model-accuracy), [Development](Development)
