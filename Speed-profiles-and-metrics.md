@@ -105,6 +105,6 @@ To keep a profile, put `v = stop_and_go(profile, dt, n, sc)` in `+ride/+profiles
 > `ride.metrics.trip_end(out, P, sc)` gives the last step on the road, so your metric can stop where the built-ins stop.
 
 > [!WARNING]
-> The `mpc` and `ppo` profiles exist only for roads whose bump is not marked low confidence. The datasets have no recorded human speeds. A short profile holds its last speed, and one with another time step is resampled.
+> The `mpc` and `ppo` profiles exist only for roads whose bump is not marked low confidence.
 
 See also: [Scenarios](Scenarios), [Model equations](Model-equations), [Adding a model](Adding-a-model)
